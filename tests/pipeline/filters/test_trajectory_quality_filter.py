@@ -130,6 +130,31 @@ def test_exclusion_writes_raw_rollouts_for_fully_dropped_document(tmp_path: Path
     assert [decision["hard"]["reason"] for decision in decisions] == ["timeout", "missing_termination"]
 
 
+def test_exclusion_writes_rejected_rollouts_from_partially_retained_documents(tmp_path: Path) -> None:
+    first = _trace([_step("lookup")])
+    timeout = {**_trace([], termination="timeout"), "attempt_id": "attempt-1"}
+    last = _trace([_step("stop")])
+    doc = _document("mixed", first, timeout, last)
+    writer = JsonlWriter(str(tmp_path), output_filename="excluded-${rank}.jsonl", compression=None)
+
+    assert list(TrajectoryQualityFilter(exclusion_writer=writer).run(iter([doc]))) == [doc]
+    assert doc.metadata["rollout_results"] == [first, last]
+    assert len(doc.metadata["trajectory_quality"]["decisions"]) == 3
+    (excluded,) = _read_jsonl(tmp_path / "excluded-00000.jsonl")
+    assert excluded["id"] == doc.id
+    assert excluded["metadata"]["rollout_results"] == [timeout]
+    (decision,) = excluded["metadata"]["trajectory_quality"]["decisions"]
+    assert decision["source_index"] == 1
+    assert decision["hard"]["reason"] == "timeout"
+
+
+def test_dedup_records_missing_candidates_without_imputing_similarity() -> None:
+    doc = _document("first", _trace([_step("lookup")]))
+    assert list(TrajectoryQualityFilter(dedup_similarity=0.85).run(iter([doc]))) == [doc]
+    (decision,) = doc.metadata["trajectory_quality"]["decisions"]
+    assert decision["dedup"] == {"status": "passed", "reason": "no_candidate", "score": None}
+
+
 def test_dummy_inference_checkpoint_jsonl_can_feed_trajectory_filter(tmp_path: Path) -> None:
     pytest.importorskip("fcntl", reason="InferenceRunner imports the POSIX vLLM compilation lock")
     from datatrove.pipeline.inference.run_inference import InferenceConfig, InferenceRunner

@@ -45,6 +45,8 @@ def test_dedup_ablation_uses_the_same_batch_and_does_not_mutate_inputs() -> None
     assert comparison["retained_fraction_delta"] == -0.5
     assert comparison["only_disabled"] == 1
     assert comparison["retained_histogram_delta"]["efficiency"][0] == -1
+    assert comparison["enabled"]["missing_score_counts"]["dedup"] == {"no_candidate": 1}
+    assert comparison["enabled"]["score_histograms_all"]["dedup"][0] == 0
     assert "trajectory_quality" not in first.metadata
     assert "filter_provenance" not in duplicate.metadata
 

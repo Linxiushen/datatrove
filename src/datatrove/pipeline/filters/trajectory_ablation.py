@@ -12,6 +12,7 @@ def _measure(documents: Sequence[Document], policy: dict) -> tuple[dict, set[tup
     all_scores = {layer: Counter() for layer in _LAYERS}
     retained_scores = {layer: Counter() for layer in _LAYERS}
     layer_statuses = {layer: Counter() for layer in _LAYERS}
+    missing_scores = {layer: Counter() for layer in _LAYERS}
     retained = set()
     total = 0
     for document_index, doc in enumerate(copies):
@@ -28,6 +29,8 @@ def _measure(documents: Sequence[Document], policy: dict) -> tuple[dict, set[tup
                     all_scores[layer][bucket] += 1
                     if decision["keep"]:
                         retained_scores[layer][bucket] += 1
+                else:
+                    missing_scores[layer][decision[layer]["reason"] or "not_scored"] += 1
     summary = {
         "policy": policy,
         "input_documents": len(copies),
@@ -36,6 +39,7 @@ def _measure(documents: Sequence[Document], policy: dict) -> tuple[dict, set[tup
         "retained_trajectories": len(retained),
         "retained_fraction": len(retained) / total if total else None,
         "layer_status_counts": {layer: dict(counts) for layer, counts in layer_statuses.items()},
+        "missing_score_counts": {layer: dict(counts) for layer, counts in missing_scores.items()},
         "score_histograms_all": {layer: [counts[i] for i in range(10)] for layer, counts in all_scores.items()},
         "score_histograms_retained": {
             layer: [counts[i] for i in range(10)] for layer, counts in retained_scores.items()
@@ -48,7 +52,8 @@ def compare_layer(documents: Sequence[Document], quality_filter: TrajectoryQuali
     """Replay one fixed batch with the named layer enabled and disabled.
 
     Each run starts with an empty duplicate index. Scores are binned in ten
-    intervals along [0, 1]. A disabled hard layer can admit unscorable rows in
+    intervals along [0, 1]. Dedup scores use the best observed candidate and
+    a row without candidates contributes to missing_score_counts. A disabled hard layer can admit unscorable rows in
     the comparison and should be used with isolated offline data.
     """
     if layer not in quality_filter.enabled_layers:
