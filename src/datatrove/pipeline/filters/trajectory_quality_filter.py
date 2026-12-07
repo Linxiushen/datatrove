@@ -85,9 +85,10 @@ def _parse_trace(result: object) -> tuple[_Trace | None, str | None]:
         if not isinstance(status, str) or status not in _VALID_STEP_STATUSES:
             return None, "unknown_step_status"
         try:
-            actions.append(
-                json.dumps([tool, arguments, status], sort_keys=True, separators=(",", ":"), allow_nan=False)
-            )
+            action = [tool, arguments, status]
+            if "observation" in step:
+                action.append(step["observation"])
+            actions.append(json.dumps(action, sort_keys=True, separators=(",", ":"), allow_nan=False))
         except (TypeError, ValueError, RecursionError):
             return None, "invalid_arguments"
         ineffective += status == "ineffective"
@@ -145,6 +146,7 @@ class TrajectoryQualityFilter(PipelineStep):
 
     Rollout producers supply group_id, reward, termination, and ordered steps.
     Each step supplies tool, JSON arguments, and a producer-assigned status.
+    Include a stable JSON observation for transitions where the result matters.
     The step preserves valid nonpositive outcomes for training.
     Near-duplicate filtering is optional and uses first-kept representatives.
     Use a separate run per split and a stable, unique document ID for provenance.

@@ -105,6 +105,16 @@ def test_dedup_resets_between_runs_and_rejects_parallel_tasks() -> None:
     assert list(TrajectoryQualityFilter().run(iter([parallel]), rank=1, world_size=2)) == [parallel]
 
 
+def test_dedup_uses_supplied_environment_observations() -> None:
+    first = _document("original", _trace([{**_step("move"), "observation": {"cell": 1}}, _step("stop")]))
+    different = _document("other", _trace([{**_step("move"), "observation": {"cell": 2}}, _step("stop")]))
+    duplicate = _document("duplicate", deepcopy(first.metadata["rollout_results"][0]))
+
+    rows = list(TrajectoryQualityFilter(dedup_similarity=0.8).run(iter([first, different, duplicate])))
+    assert rows == [first, different]
+    assert duplicate.metadata["trajectory_quality"]["decisions"][0]["duplicate_of"] == ("original", 0)
+
+
 def test_exclusion_writes_raw_rollouts_for_fully_dropped_document(tmp_path: Path) -> None:
     raw = [_trace([], termination="timeout"), {"raw": "unstructured"}]
     rejected = _document("reject", *raw)
