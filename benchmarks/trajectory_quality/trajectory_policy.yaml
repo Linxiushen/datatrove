@@ -1,0 +1,3 @@
+max_ineffective_ratio: 0.15
+dedup_similarity: 0.85
+enabled_layers: [hard, efficiency, dedup]

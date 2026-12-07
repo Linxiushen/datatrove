@@ -10,6 +10,7 @@ from pathlib import Path
 STAGES = (
     "generate.py",
     "filter_current_fork.py",
+    "paired_ablation.py",
     "train_eval.py",
     "analyze_results.py",
     "replicate.py",

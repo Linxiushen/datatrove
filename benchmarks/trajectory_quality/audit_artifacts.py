@@ -43,6 +43,7 @@ def require(name: str, condition: bool, checks: dict) -> None:
 def main() -> None:
     generation = json_value(HERE / "generation-manifest.json")
     filtering = json_value(HERE / "filtered/filter-results.json")
+    ablation = json_value(HERE / "filtered/paired-ablation.json")
     learning = json_value(HERE / "learning/learning-results.json")
     replication = json_value(HERE / "replication/replication-results.json")
     initial_analysis = json_value(HERE / "learning/paired-analysis.json")
@@ -70,6 +71,35 @@ def main() -> None:
     raw = jsonl(HERE / "raw-train.jsonl")
     raw_ids = {row["id"] for row in raw}
     require("raw_count_and_unique_ids", len(raw) == 504 and len(raw_ids) == 504, checks)
+    require(
+        "paired_ablation_source_hashes",
+        ablation["raw_input_sha256"] == filtering["raw_input_sha256"]
+        and ablation["filter_results_sha256"] == sha(HERE / "filtered/filter-results.json")
+        and ablation["policy_sha256"] == sha(SCRIPTS / "trajectory_policy.yaml")
+        and ablation["script_sha256"] == sha(SCRIPTS / "paired_ablation.py"),
+        checks,
+    )
+    full_policy_arm = filtering["arms"]["hard_efficiency_dedup"]
+    require("paired_ablation_yaml_matches_filter_policy", ablation["policy"] == full_policy_arm["policy"], checks)
+    comparisons = ablation["comparisons"]
+    require(
+        "paired_ablation_same_input_and_enabled_result",
+        set(comparisons) == {"hard", "efficiency", "dedup"}
+        and all(
+            result["enabled"]["input_trajectories"] == result["disabled"]["input_trajectories"] == len(raw)
+            and result["enabled"]["retained_trajectories"] == full_policy_arm["trajectories"]
+            and result["enabled"]["retained_trajectories"] - result["disabled"]["retained_trajectories"]
+            == result["only_enabled"] - result["only_disabled"]
+            for result in comparisons.values()
+        ),
+        checks,
+    )
+    require(
+        "paired_ablation_dedup_off_matches_learner_arm",
+        comparisons["dedup"]["disabled"]["retained_trajectories"]
+        == learning["datasets"]["hard_efficiency"]["trajectories"],
+        checks,
+    )
     for arm in ARMS:
         path = HERE / "filtered" / f"{arm}.jsonl"
         rows = jsonl(path)
