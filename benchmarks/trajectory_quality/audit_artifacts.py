@@ -13,6 +13,13 @@ HERE = Path.cwd()
 SCRIPTS = Path(__file__).resolve().parent
 FORK = SCRIPTS.parents[1]
 ARMS = ("full", "hard", "hard_efficiency", "hard_efficiency_dedup")
+DATATROVE_SOURCES = (
+    "src/datatrove/pipeline/filters/trajectory_quality_filter.py",
+    "src/datatrove/pipeline/filters/trajectory_ablation.py",
+    "src/datatrove/utils/hashing.py",
+    "src/datatrove/utils/hashes/sha1.py",
+    "src/datatrove/utils/minhash.py",
+)
 
 
 def sha(path: Path) -> str:
@@ -49,13 +56,17 @@ def main() -> None:
     require(
         "fixture_matches_generation", sha(HERE / "fixture.json") == generation["files_sha256"]["fixture.json"], checks
     )
+    require("generation_script_hash", generation["script_sha256"] == sha(SCRIPTS / "generate.py"), checks)
     require("raw_matches_filter", sha(HERE / "raw-train.jsonl") == filtering["raw_input_sha256"], checks)
     require("fixture_matches_filter", sha(HERE / "fixture.json") == filtering["fixture_sha256"], checks)
+    require("filter_script_hash", filtering["script_sha256"] == sha(SCRIPTS / "filter_current_fork.py"), checks)
     fork_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=FORK, text=True).strip()
     require("fork_head_matches_filter", fork_head == filtering["current_fork_head"], checks)
-    for key, relative in (("filter", "trajectory_quality_filter.py"), ("provenance", "trajectory_ablation.py")):
-        path = FORK / "src/datatrove/pipeline/filters" / relative
-        require(f"fork_{key}_source_matches_filter", sha(path) == filtering[f"{key}_source_sha256"], checks)
+    require(
+        "datatrove_source_hashes",
+        filtering["datatrove_sources_sha256"] == {source: sha(FORK / source) for source in DATATROVE_SOURCES},
+        checks,
+    )
     raw = jsonl(HERE / "raw-train.jsonl")
     raw_ids = {row["id"] for row in raw}
     require("raw_count_and_unique_ids", len(raw) == 504 and len(raw_ids) == 504, checks)

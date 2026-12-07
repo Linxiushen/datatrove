@@ -13,6 +13,8 @@ from pathlib import Path
 from datatrove.data import Document
 from datatrove.pipeline.filters import trajectory_ablation, trajectory_quality_filter
 from datatrove.pipeline.filters.trajectory_quality_filter import TrajectoryQualityFilter
+from datatrove.utils import hashing, minhash
+from datatrove.utils.hashes import sha1
 
 
 HERE = Path.cwd()
@@ -63,16 +65,23 @@ def save_jsonl(file: Path, rows: list[dict]) -> None:
 
 
 def main() -> None:
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=FORK, text=True).strip()
+    modules = {
+        "src/datatrove/pipeline/filters/trajectory_quality_filter.py": trajectory_quality_filter,
+        "src/datatrove/pipeline/filters/trajectory_ablation.py": trajectory_ablation,
+        "src/datatrove/utils/hashing.py": hashing,
+        "src/datatrove/utils/hashes/sha1.py": sha1,
+        "src/datatrove/utils/minhash.py": minhash,
+    }
+    source_hashes = {}
+    for relative, module in modules.items():
+        source_file = Path(module.__file__).resolve()
+        if source_file != FORK / relative:
+            raise RuntimeError("Install DataTrove from this checkout using python -m pip install -e .")
+        source_hashes[relative] = sha(source_file)
+
     OUTPUT.mkdir(exist_ok=False)
     raw_rows = [json.loads(line) for line in RAW.read_text(encoding="utf-8").splitlines()]
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=FORK, text=True).strip()
-    source_file = FORK / "src/datatrove/pipeline/filters/trajectory_quality_filter.py"
-    provenance_source = FORK / "src/datatrove/pipeline/filters/trajectory_ablation.py"
-    if (
-        Path(trajectory_quality_filter.__file__).resolve() != source_file
-        or Path(trajectory_ablation.__file__).resolve() != provenance_source
-    ):
-        raise RuntimeError("Install DataTrove from this checkout using python -m pip install -e .")
     shutil.copyfile(RAW, OUTPUT / "full.jsonl")
     arms = {
         "full": {
@@ -89,11 +98,12 @@ def main() -> None:
             max_ineffective_ratio=MAX_INEFFECTIVE_RATIO, dedup_similarity=DEDUP_SIMILARITY, enabled_layers=layers
         )
         retained = list(policy.run(iter(source)))
+        retained_ids = {doc.id for doc in retained}
         rows = [{"id": doc.id, "text": doc.text, "metadata": doc.metadata} for doc in retained]
         decisions = [
             {
                 "id": doc.id,
-                "retained": bool(doc.metadata.get("filter_provenance")),
+                "retained": doc.id in retained_ids,
                 "trajectory_quality": doc.metadata.get("trajectory_quality"),
                 "filter_provenance": doc.metadata.get("filter_provenance"),
             }
@@ -127,12 +137,10 @@ def main() -> None:
     if train_groups & test_groups or any(set(value["per_group_outcomes"]) != train_groups for value in arms.values()):
         raise RuntimeError("Group leakage or coverage loss")
     summary = {
-        "schema_version": 1,
+        "schema_version": 2,
         "current_fork_head": head,
-        "filter_source": source_file.relative_to(FORK).as_posix(),
-        "filter_source_sha256": sha(source_file),
-        "provenance_source": provenance_source.relative_to(FORK).as_posix(),
-        "provenance_source_sha256": sha(provenance_source),
+        "datatrove_sources_sha256": source_hashes,
+        "script_sha256": sha(Path(__file__)),
         "raw_input_sha256": sha(RAW),
         "fixture_sha256": sha(HERE / "fixture.json"),
         "parameters": {"max_ineffective_ratio": MAX_INEFFECTIVE_RATIO, "dedup_similarity": DEDUP_SIMILARITY},

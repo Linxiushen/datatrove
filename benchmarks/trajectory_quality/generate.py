@@ -251,6 +251,7 @@ def main() -> None:
                 for (behavior, termination, reward), count in sorted(counts.items())
             ],
             "files_sha256": {name: digest(name) for name in ("fixture.json", "raw-train.jsonl")},
+            "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "note": "Only valid move calls use Gymnasium env.step; invalid_argument events are wrapper validation and are marked native_called=false.",
         },
     )
