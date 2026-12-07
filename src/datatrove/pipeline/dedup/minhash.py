@@ -19,13 +19,12 @@ from datatrove.pipeline.writers.disk_base import DiskWriter
 from datatrove.utils.binaryio import read_tuples_from_file, seek_to_start
 from datatrove.utils.hashing import HashConfig, create_hash_func
 from datatrove.utils.logging import logger
+from datatrove.utils.minhash import MERSENNE_PRIME as _mersenne_prime
+from datatrove.utils.minhash import MinhashSignature
 from datatrove.utils.text import TextNormConfig, ngrams, simplify_text
 from datatrove.utils.typeshelper import Languages, StatHints
 from datatrove.utils.word_tokenizers import load_word_tokenizer
 
-
-# http://en.wikipedia.org/wiki/Mersenne_prime
-_mersenne_prime = np.uint64((1 << 61) - 1)
 
 """
 n_grams -> roughly nr of words (this should be small enough to catch fuzzy matches but big enough to not have each shingle be too common)
@@ -144,8 +143,10 @@ class MinhashDedupSignature(PipelineStep):
         super().__init__()
         self.output_folder = get_datafolder(output_folder)
         self.config = config or MinhashConfig()
-        self.num_hashes = self.config.num_buckets * self.config.hashes_per_bucket
-        self._parameters = None
+        self._signature = MinhashSignature(
+            self.config.num_buckets, self.config.hashes_per_bucket, self.config.seed, self.config.hash_config
+        )
+        self.num_hashes = self._signature.num_hashes
         self._hash_func = create_hash_func(self.config.hash_config)
         self.language = language
         self.word_tokenizer = load_word_tokenizer(language)
@@ -161,13 +162,7 @@ class MinhashDedupSignature(PipelineStep):
 
         Note: For 64-bit hashes the upper-bound for codomain is not [0,2**64) but [0,2**61 - 1)
         """
-        if self._parameters is None:
-            gen = np.random.RandomState(self.config.seed)
-            self._parameters = (
-                gen.randint(1, _mersenne_prime, dtype=np.uint64, size=(1, self.num_hashes)),
-                gen.randint(0, _mersenne_prime, dtype=np.uint64, size=(1, self.num_hashes)),
-            )
-        return self._parameters
+        return self._signature.parameters
 
     def get_signature(self, shingles: np.ndarray) -> list[list[int]]:
         """Get the signature for a set of shingles (n-grams)
@@ -178,14 +173,7 @@ class MinhashDedupSignature(PipelineStep):
         Returns:
             list (num buckets) of lists of integers (hashes)
         """
-        a, b = self.parameters
-        phv = (shingles * a + b) % _mersenne_prime
-        if self.config.hash_config.precision == 32:
-            phv = np.bitwise_and(phv, self.config.hash_config.max)
-        return [
-            x.tolist()
-            for x in np.split(np.min(phv, axis=0).astype(self.config.hash_config.np_dtype), self.config.num_buckets)
-        ]
+        return self._signature.get_signature(shingles, self.parameters)
 
     def get_shingles(self, text: str) -> np.ndarray:
         """Get shingles (hashed n-grams) from a string of text
