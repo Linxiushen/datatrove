@@ -7,5 +7,6 @@ from .lambda_filter import LambdaFilter
 from .language_filter import LanguageFilter
 from .regex_filter import RegexFilter
 from .sampler_filter import SamplerFilter
+from .trajectory_quality_filter import TrajectoryQualityFilter
 from .unigram_log_probs import UnigramLogProbFilter
 from .url_filter import URLFilter

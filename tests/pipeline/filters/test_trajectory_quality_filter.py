@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from datatrove.data import Document
-from datatrove.pipeline.filters.trajectory_quality_filter import TrajectoryQualityFilter
+from datatrove.pipeline.filters import TrajectoryQualityFilter
 from datatrove.pipeline.inference.types import GenerateFunction
 from datatrove.pipeline.readers.jsonl import JsonlReader
 from datatrove.pipeline.writers.jsonl import JsonlWriter
@@ -210,6 +210,19 @@ def test_dummy_inference_checkpoint_jsonl_can_feed_trajectory_filter(tmp_path: P
     assert generated_ids == ["keep", "timeout"]
     assert [file.read_bytes() for file in raw_files] == original_output
 
-    retained = list(TrajectoryQualityFilter().run(JsonlReader(str(output_dir)).run()))
-    assert [doc.id for doc in retained] == ["keep"]
-    assert retained[0].metadata["rollout_results"] == [_trace([_step("stop")])]
+    training_dir = tmp_path / "training"
+    rejected_dir = tmp_path / "rejected"
+    exclusion_writer = JsonlWriter(str(rejected_dir))
+    reader = JsonlReader(str(output_dir))
+    screening = TrajectoryQualityFilter(exclusion_writer=exclusion_writer)
+    (written,) = JsonlWriter(str(training_dir)).run(screening.run(reader.run()))
+
+    (retained,) = JsonlReader(str(training_dir)).run()
+    assert written.id == retained.id == "keep"
+    assert retained.metadata["rollout_results"] == [_trace([_step("stop")])]
+    assert retained.metadata["trajectory_quality"]["decisions"][0]["keep"] is True
+
+    (rejected,) = JsonlReader(str(rejected_dir)).run()
+    assert rejected.id == "timeout"
+    assert rejected.metadata["rollout_results"] == [_trace([_step("stop")], termination="timeout")]
+    assert rejected.metadata["trajectory_quality"]["decisions"][0]["hard"]["reason"] == "timeout"
