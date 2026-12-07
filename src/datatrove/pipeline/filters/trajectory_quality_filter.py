@@ -2,8 +2,10 @@ import contextlib
 import json
 import math
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from itertools import pairwise
+from pathlib import Path
 from typing import Literal
 
 import numpy as np
@@ -18,6 +20,7 @@ from datatrove.utils.typeshelper import StatHints
 
 _VALID_STEP_STATUSES = {"ok", "ineffective"}
 _FAILURE_TERMINATIONS = {"timeout", "format_error", "environment_error"}
+_LAYERS = ("hard", "efficiency", "dedup")
 
 
 @dataclass(frozen=True)
@@ -161,26 +164,78 @@ class TrajectoryQualityFilter(PipelineStep):
         max_ineffective_ratio: float = 0.5,
         dedup_similarity: float | None = None,
         exclusion_writer: DiskWriter | None = None,
+        enabled_layers: Sequence[str] | None = None,
     ) -> None:
         super().__init__()
-        if not 0 <= max_ineffective_ratio <= 1:
+        if type(max_ineffective_ratio) not in (int, float) or not 0 <= max_ineffective_ratio <= 1:
             raise ValueError("max_ineffective_ratio must be in [0, 1]")
-        if dedup_similarity is not None and not 0 < dedup_similarity <= 1:
+        if dedup_similarity is not None and (
+            type(dedup_similarity) not in (int, float) or not 0 < dedup_similarity <= 1
+        ):
             raise ValueError("dedup_similarity must be in (0, 1]")
-        if not metadata_key or metadata_key == "trajectory_quality":
-            raise ValueError("metadata_key must be nonempty and distinct from trajectory_quality")
+        if (
+            not isinstance(metadata_key, str)
+            or not metadata_key
+            or metadata_key
+            in (
+                "trajectory_quality",
+                "filter_provenance",
+            )
+        ):
+            raise ValueError("metadata_key must be nonempty and distinct from output metadata keys")
+        if enabled_layers is None:
+            enabled_layers = _LAYERS if dedup_similarity is not None else _LAYERS[:2]
+        if (
+            not isinstance(enabled_layers, Sequence)
+            or isinstance(enabled_layers, str)
+            or any(layer not in _LAYERS for layer in enabled_layers)
+        ):
+            raise ValueError("enabled_layers must contain known trajectory layer names")
+        if "dedup" in enabled_layers and dedup_similarity is None:
+            raise ValueError("Enabling the dedup layer requires dedup_similarity")
         self.metadata_key = metadata_key
+        self.enabled_layers = tuple(layer for layer in _LAYERS if layer in enabled_layers)
         self.max_ineffective_ratio = max_ineffective_ratio
         self.dedup_similarity = dedup_similarity
         self.exclusion_writer = exclusion_writer
 
+    @classmethod
+    def from_yaml(cls, path: str | Path, exclusion_writer: DiskWriter | None = None) -> "TrajectoryQualityFilter":
+        """Load trajectory policy parameters from a local YAML mapping."""
+        from datatrove.utils._import_utils import check_required_dependencies
+
+        check_required_dependencies(cls.__name__, [("yaml", "pyyaml")])
+        import yaml
+
+        values = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        allowed = {"metadata_key", "max_ineffective_ratio", "dedup_similarity", "enabled_layers"}
+        if not isinstance(values, dict) or values.keys() - allowed:
+            raise ValueError("Expected a mapping of trajectory filter policy parameters")
+        return cls(**values, exclusion_writer=exclusion_writer)
+
+    @property
+    def policy(self) -> dict:
+        """Return the JSON-serializable policy recorded in provenance."""
+        return {
+            "metadata_key": self.metadata_key,
+            "enabled_layers": list(self.enabled_layers),
+            "max_ineffective_ratio": self.max_ineffective_ratio,
+            "dedup_similarity": self.dedup_similarity,
+        }
+
     def _decide(self, result: object, source: tuple[str, int], index: _TrajectoryIndex | None) -> TrajectoryDecision:
         trace, error = _parse_trace(result)
         skipped = LayerDecision("skipped", "rejected_earlier")
-        if trace is None:
+        hard_enabled = "hard" in self.enabled_layers
+        if trace is None and hard_enabled:
             return TrajectoryDecision(source[1], LayerDecision("dropped", error), skipped, skipped)
-        hard = LayerDecision("passed")
-        if trace.reward <= 0:
+        if trace is None:
+            unscorable = LayerDecision("skipped", "unscorable")
+            return TrajectoryDecision(source[1], LayerDecision("skipped", error), unscorable, unscorable)
+        hard = LayerDecision("passed") if hard_enabled else LayerDecision("skipped", "disabled")
+        if "efficiency" not in self.enabled_layers:
+            efficiency = LayerDecision("skipped", "disabled", trace.ineffective_ratio)
+        elif trace.reward <= 0:
             efficiency = LayerDecision("skipped", "nonpositive_reward", trace.ineffective_ratio)
         elif trace.ineffective_ratio > self.max_ineffective_ratio:
             efficiency = LayerDecision("dropped", "ineffective_ratio", trace.ineffective_ratio)
@@ -198,9 +253,10 @@ class TrajectoryQualityFilter(PipelineStep):
         return TrajectoryDecision(source[1], hard, efficiency, dedup, duplicate)
 
     def run(self, data: DocumentsPipeline, rank: int = 0, world_size: int = 1) -> DocumentsPipeline:
-        if self.dedup_similarity is not None and world_size != 1:
+        dedup_enabled = "dedup" in self.enabled_layers
+        if dedup_enabled and world_size != 1:
             raise ValueError("Trajectory near-duplicate filtering requires one task per input split")
-        index = _TrajectoryIndex(self.dedup_similarity) if self.dedup_similarity is not None else None
+        index = _TrajectoryIndex(self.dedup_similarity) if dedup_enabled else None
         with self.exclusion_writer if self.exclusion_writer else contextlib.nullcontext() as writer:
             for doc in data:
                 self.stat_update(StatHints.total)
@@ -224,6 +280,11 @@ class TrajectoryQualityFilter(PipelineStep):
                 if retained:
                     self.stat_update(StatHints.forwarded)
                     doc.metadata[self.metadata_key] = retained
+                    doc.metadata["filter_provenance"] = {
+                        "version": 1,
+                        "policy": self.policy,
+                        "retained": [decision for decision in decisions if decision["keep"]],
+                    }
                     self.update_doc_stats(doc)
                     yield doc
                 else:
