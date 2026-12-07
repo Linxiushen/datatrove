@@ -20,7 +20,7 @@ from datatrove.utils.binaryio import read_tuples_from_file, seek_to_start
 from datatrove.utils.hashing import HashConfig, create_hash_func
 from datatrove.utils.logging import logger
 from datatrove.utils.minhash import MERSENNE_PRIME as _mersenne_prime
-from datatrove.utils.minhash import MinhashSignature
+from datatrove.utils.minhash import minhash_bands, minhash_parameters
 from datatrove.utils.text import TextNormConfig, ngrams, simplify_text
 from datatrove.utils.typeshelper import Languages, StatHints
 from datatrove.utils.word_tokenizers import load_word_tokenizer
@@ -143,10 +143,8 @@ class MinhashDedupSignature(PipelineStep):
         super().__init__()
         self.output_folder = get_datafolder(output_folder)
         self.config = config or MinhashConfig()
-        self._signature = MinhashSignature(
-            self.config.num_buckets, self.config.hashes_per_bucket, self.config.seed, self.config.hash_config
-        )
-        self.num_hashes = self._signature.num_hashes
+        self.num_hashes = self.config.num_buckets * self.config.hashes_per_bucket
+        self._parameters = None
         self._hash_func = create_hash_func(self.config.hash_config)
         self.language = language
         self.word_tokenizer = load_word_tokenizer(language)
@@ -162,7 +160,9 @@ class MinhashDedupSignature(PipelineStep):
 
         Note: For 64-bit hashes the upper-bound for codomain is not [0,2**64) but [0,2**61 - 1)
         """
-        return self._signature.parameters
+        if self._parameters is None:
+            self._parameters = minhash_parameters(self.config.seed, self.num_hashes)
+        return self._parameters
 
     def get_signature(self, shingles: np.ndarray) -> list[list[int]]:
         """Get the signature for a set of shingles (n-grams)
@@ -173,7 +173,7 @@ class MinhashDedupSignature(PipelineStep):
         Returns:
             list (num buckets) of lists of integers (hashes)
         """
-        return self._signature.get_signature(shingles, self.parameters)
+        return minhash_bands(shingles, self.parameters, self.config.num_buckets, self.config.hash_config)
 
     def get_shingles(self, text: str) -> np.ndarray:
         """Get shingles (hashed n-grams) from a string of text

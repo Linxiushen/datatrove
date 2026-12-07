@@ -7,6 +7,30 @@ from datatrove.utils.hashing import HashConfig
 MERSENNE_PRIME = np.uint64((1 << 61) - 1)
 
 
+def minhash_parameters(seed: int, num_hashes: int) -> tuple[np.ndarray, np.ndarray]:
+    rng = np.random.RandomState(seed)
+    shape = (1, num_hashes)
+    return (
+        rng.randint(1, MERSENNE_PRIME, dtype=np.uint64, size=shape),
+        rng.randint(0, MERSENNE_PRIME, dtype=np.uint64, size=shape),
+    )
+
+
+def minhash_bands(
+    shingles: np.ndarray,
+    parameters: tuple[np.ndarray, np.ndarray],
+    num_buckets: int,
+    hash_config: HashConfig,
+) -> list[list[int]]:
+    """Return bands for a nonempty uint64 array of shape (N, 1)."""
+    a, b = parameters
+    phv = (shingles * a + b) % MERSENNE_PRIME
+    if hash_config.precision == 32:
+        phv = np.bitwise_and(phv, hash_config.max)
+    minima = np.min(phv, axis=0).astype(hash_config.np_dtype)
+    return [band.tolist() for band in np.split(minima, num_buckets)]
+
+
 class MinhashSignature:
     """Compute DataTrove MinHash bands from prehashed shingles."""
 
@@ -20,21 +44,8 @@ class MinhashSignature:
     @property
     def parameters(self) -> tuple[np.ndarray, np.ndarray]:
         if self._parameters is None:
-            rng = np.random.RandomState(self.seed)
-            shape = (1, self.num_hashes)
-            self._parameters = (
-                rng.randint(1, MERSENNE_PRIME, dtype=np.uint64, size=shape),
-                rng.randint(0, MERSENNE_PRIME, dtype=np.uint64, size=shape),
-            )
+            self._parameters = minhash_parameters(self.seed, self.num_hashes)
         return self._parameters
 
-    def get_signature(
-        self, shingles: np.ndarray, parameters: tuple[np.ndarray, np.ndarray] | None = None
-    ) -> list[list[int]]:
-        """Return bands for a nonempty uint64 array of shape (N, 1)."""
-        a, b = self.parameters if parameters is None else parameters
-        phv = (shingles * a + b) % MERSENNE_PRIME
-        if self.hash_config.precision == 32:
-            phv = np.bitwise_and(phv, self.hash_config.max)
-        minima = np.min(phv, axis=0).astype(self.hash_config.np_dtype)
-        return [band.tolist() for band in np.split(minima, self.num_buckets)]
+    def get_signature(self, shingles: np.ndarray) -> list[list[int]]:
+        return minhash_bands(shingles, self.parameters, self.num_buckets, self.hash_config)

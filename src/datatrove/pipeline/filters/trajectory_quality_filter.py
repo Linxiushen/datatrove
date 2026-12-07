@@ -2,7 +2,7 @@ import contextlib
 import json
 import math
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from itertools import pairwise
 from typing import Literal
 
@@ -111,7 +111,7 @@ class _TrajectoryIndex:
         self.bands = defaultdict(list)
         self.representatives = []
 
-    def add(self, trace: _Trace, source: tuple[str, int]) -> tuple[float, tuple[str, int] | None]:
+    def add(self, trace: _Trace, source: tuple[str, int]) -> tuple[float | None, tuple[str, int] | None]:
         # A group identifies equivalent tasks in the same environment and split.
         # Keep different outcomes and different final actions distinct.
         scope = (trace.group, trace.reward, trace.actions[-1])
@@ -138,7 +138,7 @@ class _TrajectoryIndex:
         self.representatives.append((shingles, source))
         for key in band_keys:
             self.bands[key].append(index)
-        return best_score, None
+        return (best_score if candidates else None), None
 
 
 class TrajectoryQualityFilter(PipelineStep):
@@ -150,6 +150,8 @@ class TrajectoryQualityFilter(PipelineStep):
     The step preserves valid nonpositive outcomes for training.
     Near-duplicate filtering is optional and uses first-kept representatives.
     Use a separate run per split and a stable, unique document ID for provenance.
+    An exclusion writer receives the rejected entries, with their original
+    rollout indices, even when other entries from the same document pass.
     """
 
     name = "Trajectory quality"
@@ -193,7 +195,7 @@ class TrajectoryQualityFilter(PipelineStep):
         dedup = (
             LayerDecision("dropped", "near_duplicate", similarity)
             if duplicate is not None
-            else LayerDecision("passed", score=similarity)
+            else LayerDecision("passed", "no_candidate" if similarity is None else None, similarity)
         )
         return TrajectoryDecision(source[1], hard, efficiency, dedup, duplicate)
 
@@ -222,6 +224,22 @@ class TrajectoryQualityFilter(PipelineStep):
                 self.stat_update("retained_trajectories", value=len(retained), unit="document")
                 self.stat_update("dropped_trajectories", value=len(decisions) - len(retained), unit="document")
                 if retained:
+                    if writer and len(retained) < len(decisions):
+                        rejected = []
+                        rejected_decisions = []
+                        for result, decision in zip(rollouts, decisions, strict=True):
+                            if not decision["keep"]:
+                                rejected.append(result)
+                                rejected_decisions.append(decision)
+                        metadata = {
+                            **doc.metadata,
+                            self.metadata_key: rejected,
+                            "trajectory_quality": {
+                                **doc.metadata["trajectory_quality"],
+                                "decisions": rejected_decisions,
+                            },
+                        }
+                        writer.write(replace(doc, metadata=metadata), rank)
                     self.stat_update(StatHints.forwarded)
                     doc.metadata[self.metadata_key] = retained
                     self.update_doc_stats(doc)
