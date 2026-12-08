@@ -209,7 +209,16 @@ class TrajectoryQualityFilter(PipelineStep):
         check_required_dependencies(cls.__name__, [("yaml", "pyyaml")])
         import yaml
 
-        values = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        contents = Path(path).read_text(encoding="utf-8")
+        mapping = yaml.compose(contents, Loader=yaml.SafeLoader)
+        if isinstance(mapping, yaml.MappingNode):
+            seen = set()
+            for key, _ in mapping.value:
+                if isinstance(key, yaml.ScalarNode):
+                    if key.value in seen:
+                        raise ValueError(f"Duplicate trajectory policy key: {key.value}")
+                    seen.add(key.value)
+        values = yaml.safe_load(contents)
         allowed = {"metadata_key", "max_ineffective_ratio", "dedup_similarity", "enabled_layers"}
         if not isinstance(values, dict) or values.keys() - allowed:
             raise ValueError("Expected a mapping of trajectory filter policy parameters")
@@ -272,6 +281,7 @@ class TrajectoryQualityFilter(PipelineStep):
                             decisions.append({"keep": decision.keep, **asdict(decision)})
                             if decision.keep:
                                 retained.append(result)
+                doc.metadata.pop("filter_provenance", None)
                 doc.metadata["trajectory_quality"] = {
                     "version": 1,
                     "decisions": decisions,

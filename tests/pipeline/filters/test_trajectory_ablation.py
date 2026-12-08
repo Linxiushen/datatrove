@@ -5,6 +5,8 @@ import pytest
 from datatrove.data import Document
 from datatrove.pipeline.filters.trajectory_ablation import compare_layer
 from datatrove.pipeline.filters.trajectory_quality_filter import TrajectoryQualityFilter
+from datatrove.pipeline.readers.jsonl import JsonlReader
+from datatrove.pipeline.writers.jsonl import JsonlWriter
 
 
 def _document(doc_id: str) -> Document:
@@ -35,6 +37,44 @@ def test_yaml_policy_and_retained_provenance(tmp_path: Path) -> None:
     assert provenance["policy"]["max_ineffective_ratio"] == 0.25
     assert provenance["retained"][0]["source_index"] == 0
     assert provenance["retained"][0]["dedup"]["reason"] == "disabled"
+
+
+def test_yaml_rejects_duplicate_policy_key(tmp_path: Path) -> None:
+    pytest.importorskip("yaml")
+    path = tmp_path / "policy.yaml"
+    path.write_text("enabled_layers: [hard, efficiency]\nenabled_layers: [efficiency]\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Duplicate trajectory policy key: enabled_layers"):
+        TrajectoryQualityFilter.from_yaml(path)
+
+
+@pytest.mark.parametrize("keep_sibling", [False, True])
+def test_rescreening_clears_prior_retained_provenance_from_exclusions(tmp_path: Path, keep_sibling: bool) -> None:
+    document = _document("rescreened")
+    (ineffective,) = document.metadata["rollout_results"]
+    ineffective["steps"][0]["status"] = "ineffective"
+    if keep_sibling:
+        document.metadata["rollout_results"].append(_document("sibling").metadata["rollout_results"][0])
+    document.metadata["dataset"] = "catalog"
+    (first_pass,) = TrajectoryQualityFilter(max_ineffective_ratio=1).run(iter([document]))
+    assert first_pass.metadata["filter_provenance"]["retained"][0]["keep"] is True
+
+    step = TrajectoryQualityFilter(max_ineffective_ratio=0, exclusion_writer=JsonlWriter(str(tmp_path)))
+    retained = list(step.run(iter([first_pass])))
+    (excluded,) = JsonlReader(str(tmp_path)).run()
+    assert excluded.metadata["rollout_results"] == [ineffective]
+    assert excluded.metadata["dataset"] == "catalog"
+    (decision,) = excluded.metadata["trajectory_quality"]["decisions"]
+    assert decision["source_index"] == 0
+    assert decision["keep"] is False
+    assert "filter_provenance" not in excluded.metadata
+    if keep_sibling:
+        (kept,) = retained
+        assert kept.metadata["filter_provenance"]["policy"] == step.policy
+        (kept_decision,) = kept.metadata["filter_provenance"]["retained"]
+        assert kept_decision["source_index"] == 1
+    else:
+        assert retained == []
 
 
 def test_dedup_ablation_uses_the_same_batch_and_does_not_mutate_inputs() -> None:
