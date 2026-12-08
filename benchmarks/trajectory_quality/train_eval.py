@@ -34,10 +34,6 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def read_jsonl(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-
-
 def tile(desc: list[str], row: int, col: int) -> str:
     return desc[row][col] if 0 <= row < 4 and 0 <= col < 4 else "B"
 
@@ -72,7 +68,8 @@ def features(desc: list[str], state: int, action: int) -> np.ndarray:
 
 
 def load_dataset(path: Path, maps: dict[str, dict]) -> tuple[list[dict], dict]:
-    rows = read_jsonl(path)
+    payload = path.read_bytes()
+    rows = [json.loads(line) for line in payload.decode("utf-8").splitlines()]
     seen_ids = set()
     trajectories = []
     counts = Counter()
@@ -114,7 +111,7 @@ def load_dataset(path: Path, maps: dict[str, dict]) -> tuple[list[dict], dict]:
         "counts": dict(counts),
         "per_map_count": dict(sorted(groups.items())),
         "document_id_sha256": hashlib.sha256("\n".join(sorted(seen_ids)).encode()).hexdigest(),
-        "jsonl_sha256": sha(path),
+        "jsonl_sha256": hashlib.sha256(payload).hexdigest(),
     }
 
 

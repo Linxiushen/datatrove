@@ -13,6 +13,10 @@ from pathlib import Path
 from datatrove.data import Document
 from datatrove.pipeline.filters import trajectory_ablation, trajectory_quality_filter
 from datatrove.pipeline.filters.trajectory_quality_filter import TrajectoryQualityFilter
+from datatrove.pipeline.readers import base as reader_base
+from datatrove.pipeline.readers import jsonl as jsonl_reader
+from datatrove.pipeline.writers import disk_base
+from datatrove.pipeline.writers import jsonl as jsonl_writer
 from datatrove.utils import hashing, minhash
 from datatrove.utils.hashes import sha1
 
@@ -64,11 +68,24 @@ def save_jsonl(file: Path, rows: list[dict]) -> None:
             stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n")
 
 
+def read_documents(file: Path) -> list[Document]:
+    reader = jsonl_reader.JsonlReader(str(file.parent), glob_pattern=file.name, add_file_path=False)
+    return list(reader.run())
+
+
+def document_row(document: Document) -> dict:
+    return {"id": document.id, "text": document.text, "metadata": document.metadata}
+
+
 def main() -> None:
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=FORK, text=True).strip()
     modules = {
         "src/datatrove/pipeline/filters/trajectory_quality_filter.py": trajectory_quality_filter,
         "src/datatrove/pipeline/filters/trajectory_ablation.py": trajectory_ablation,
+        "src/datatrove/pipeline/readers/base.py": reader_base,
+        "src/datatrove/pipeline/readers/jsonl.py": jsonl_reader,
+        "src/datatrove/pipeline/writers/disk_base.py": disk_base,
+        "src/datatrove/pipeline/writers/jsonl.py": jsonl_writer,
         "src/datatrove/utils/hashing.py": hashing,
         "src/datatrove/utils/hashes/sha1.py": sha1,
         "src/datatrove/utils/minhash.py": minhash,
@@ -81,7 +98,9 @@ def main() -> None:
         source_hashes[relative] = sha(source_file)
 
     OUTPUT.mkdir(exist_ok=False)
-    raw_rows = [json.loads(line) for line in RAW.read_text(encoding="utf-8").splitlines()]
+    raw_rows = [document_row(doc) for doc in read_documents(RAW)]
+    if raw_rows != [json.loads(line) for line in RAW.read_text(encoding="utf-8").splitlines()]:
+        raise RuntimeError("DataTrove JSONL reader changed the input payload")
     shutil.copyfile(RAW, OUTPUT / "full.jsonl")
     arms = {
         "full": {
@@ -97,9 +116,15 @@ def main() -> None:
         policy = TrajectoryQualityFilter(
             max_ineffective_ratio=MAX_INEFFECTIVE_RATIO, dedup_similarity=DEDUP_SIMILARITY, enabled_layers=layers
         )
-        retained = list(policy.run(iter(source)))
+        writer = jsonl_writer.JsonlWriter(str(OUTPUT), output_filename=f"{name}-${{rank}}.jsonl", compression=None)
+        retained = list(writer.run(policy.run(iter(source))))
+        export = OUTPUT / f"{name}.jsonl"
+        (OUTPUT / f"{name}-00000.jsonl").rename(export)
         retained_ids = {doc.id for doc in retained}
-        rows = [{"id": doc.id, "text": doc.text, "metadata": doc.metadata} for doc in retained]
+        rows = [document_row(doc) for doc in read_documents(export)]
+        # JSON serializes duplicate references from tuples to arrays.
+        if rows != json.loads(json.dumps([document_row(doc) for doc in retained], allow_nan=False)):
+            raise RuntimeError(f"DataTrove JSONL writer changed the retained payload in {name}")
         decisions = [
             {
                 "id": doc.id,
@@ -111,7 +136,6 @@ def main() -> None:
         ]
         if any(not row["metadata"].get("filter_provenance") for row in rows):
             raise RuntimeError(f"Missing fork provenance in {name}")
-        save_jsonl(OUTPUT / f"{name}.jsonl", rows)
         save_jsonl(OUTPUT / f"{name}.decisions.jsonl", decisions)
         status_counts = {
             layer: dict(
@@ -128,6 +152,7 @@ def main() -> None:
             "per_group_outcomes": group_counts(rows),
             "status_counts": status_counts,
             "policy": policy.policy,
+            "native_jsonl_roundtrip_verified": True,
             "jsonl_sha256": sha(OUTPUT / f"{name}.jsonl"),
             "decisions_sha256": sha(OUTPUT / f"{name}.decisions.jsonl"),
         }
@@ -137,7 +162,7 @@ def main() -> None:
     if train_groups & test_groups or any(set(value["per_group_outcomes"]) != train_groups for value in arms.values()):
         raise RuntimeError("Group leakage or coverage loss")
     summary = {
-        "schema_version": 2,
+        "schema_version": 3,
         "current_fork_head": head,
         "datatrove_sources_sha256": source_hashes,
         "script_sha256": sha(Path(__file__)),

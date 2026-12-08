@@ -16,6 +16,10 @@ ARMS = ("full", "hard", "hard_efficiency", "hard_efficiency_dedup")
 DATATROVE_SOURCES = (
     "src/datatrove/pipeline/filters/trajectory_quality_filter.py",
     "src/datatrove/pipeline/filters/trajectory_ablation.py",
+    "src/datatrove/pipeline/readers/base.py",
+    "src/datatrove/pipeline/readers/jsonl.py",
+    "src/datatrove/pipeline/writers/disk_base.py",
+    "src/datatrove/pipeline/writers/jsonl.py",
     "src/datatrove/utils/hashing.py",
     "src/datatrove/utils/hashes/sha1.py",
     "src/datatrove/utils/minhash.py",
@@ -112,16 +116,26 @@ def main() -> None:
         )
         require(f"{arm}_learner_input_hash", sha(path) == learning["datasets"][arm]["jsonl_sha256"], checks)
         if arm != "full":
+            require(f"{arm}_native_jsonl_roundtrip", filtering["arms"][arm]["native_jsonl_roundtrip_verified"], checks)
             decisions_file = HERE / "filtered" / f"{arm}.decisions.jsonl"
             decisions = jsonl(decisions_file)
-            retained_ids = {row["id"] for row in decisions if row["retained"]}
+            retained_decisions = {row["id"]: row for row in decisions if row["retained"]}
             require(f"{arm}_decisions_hash", sha(decisions_file) == filtering["arms"][arm]["decisions_sha256"], checks)
             require(
                 f"{arm}_decisions_reconstruct_output",
                 len(decisions) == len(raw)
                 and {row["id"] for row in decisions} == raw_ids
-                and retained_ids == ids
+                and retained_decisions.keys() == ids
                 and all(row["retained"] == row["trajectory_quality"]["decisions"][0]["keep"] for row in decisions),
+                checks,
+            )
+            require(
+                f"{arm}_retained_provenance_matches_decisions",
+                all(
+                    row["metadata"][key] == retained_decisions[row["id"]][key]
+                    for row in rows
+                    for key in ("trajectory_quality", "filter_provenance")
+                ),
                 checks,
             )
     require("learner_fixture_hash", learning["sources"]["fixture_sha256"] == sha(HERE / "fixture.json"), checks)
