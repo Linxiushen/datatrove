@@ -1,0 +1,1271 @@
+{
+  "source_commit": "c55bcd75422bd4e35015c0e6423170aa0ce5ead9",
+  "source_file_sha256": {
+    "benchmarks/trajectory_quality/generate.py": "41420b6ef05b37751f91b95fe64ade78632d1b8931257e3b13117ef6ad54c383",
+    "benchmarks/trajectory_quality/train_eval.py": "c04727931396f1a7b6171792bcacfe47ff142bbc6ba8a54e5b73cbe31ffbcce2",
+    "src/datatrove/pipeline/filters/trajectory_quality_filter.py": "9ad15ec6433b2dc1a33440a3f92941fd657ea0a061b4470b4870e09b38c2c216",
+    "src/datatrove/pipeline/filters/trajectory_ablation.py": "f78d5bbf9839730595305c6b33646e11ad7a4b92cfc87dba8c8f097e5ece8bd7",
+    "src/datatrove/utils/minhash.py": "40f6cae2799feef12b983ae8c2f4f8131b694095e4e6f19b66b5c81b155ddfba",
+    "benchmarks/trajectory_quality/trajectory_policy.yaml": "bbb02714d1f04a8901aa8a3cd0b14024a457a9db84dfb90121807a9c4efa1ea6"
+  },
+  "gymnasium": "1.2.2",
+  "environment_id": "FrozenLake-v1",
+  "is_slippery": true,
+  "numpy": "2.5.5",
+  "training": {
+    "timeout": 76,
+    "positive": 63,
+    "environment_observations": 6487,
+    "stochastic_transitions": 6487,
+    "completed": 428,
+    "total_episodes": 504,
+    "maps": 24
+  },
+  "held_out_maps": 40,
+  "eval_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "episodes_per_arm": 800,
+  "paired_screening": {
+    "hard": {
+      "version": 1,
+      "layer": "hard",
+      "enabled": {
+        "policy": {
+          "metadata_key": "rollout_results",
+          "enabled_layers": [
+            "hard",
+            "efficiency",
+            "dedup"
+          ],
+          "max_ineffective_ratio": 0.15,
+          "dedup_similarity": 0.85
+        },
+        "input_documents": 504,
+        "retained_documents": 320,
+        "input_trajectories": 504,
+        "retained_trajectories": 320,
+        "retained_fraction": 0.6349206349206349,
+        "layer_status_counts": {
+          "hard": {
+            "dropped": 124,
+            "passed": 380
+          },
+          "efficiency": {
+            "skipped": 444,
+            "passed": 24,
+            "dropped": 36
+          },
+          "dedup": {
+            "skipped": 160,
+            "passed": 320,
+            "dropped": 24
+          }
+        },
+        "missing_score_counts": {
+          "hard": {
+            "timeout": 76,
+            "not_scored": 380,
+            "invalid_arguments": 48
+          },
+          "efficiency": {
+            "rejected_earlier": 124
+          },
+          "dedup": {
+            "rejected_earlier": 160,
+            "no_candidate": 315
+          }
+        },
+        "score_histograms_all": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            102,
+            65,
+            57,
+            69,
+            26,
+            31,
+            16,
+            9,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            24
+          ]
+        },
+        "score_histograms_retained": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            80,
+            58,
+            40,
+            61,
+            22,
+            30,
+            16,
+            8,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "disabled": {
+        "policy": {
+          "metadata_key": "rollout_results",
+          "enabled_layers": [
+            "efficiency",
+            "dedup"
+          ],
+          "max_ineffective_ratio": 0.15,
+          "dedup_similarity": 0.85
+        },
+        "input_documents": 504,
+        "retained_documents": 444,
+        "input_trajectories": 504,
+        "retained_trajectories": 444,
+        "retained_fraction": 0.8809523809523809,
+        "layer_status_counts": {
+          "hard": {
+            "skipped": 504
+          },
+          "efficiency": {
+            "skipped": 444,
+            "passed": 24,
+            "dropped": 36
+          },
+          "dedup": {
+            "skipped": 160,
+            "passed": 320,
+            "dropped": 24
+          }
+        },
+        "missing_score_counts": {
+          "hard": {
+            "timeout": 76,
+            "disabled": 380,
+            "invalid_arguments": 48
+          },
+          "efficiency": {
+            "unscorable": 124
+          },
+          "dedup": {
+            "unscorable": 124,
+            "no_candidate": 315,
+            "rejected_earlier": 36
+          }
+        },
+        "score_histograms_all": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            102,
+            65,
+            57,
+            69,
+            26,
+            31,
+            16,
+            9,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            24
+          ]
+        },
+        "score_histograms_retained": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            80,
+            58,
+            40,
+            61,
+            22,
+            30,
+            16,
+            8,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "retained_fraction_delta": -0.24603174603174605,
+      "only_enabled": 0,
+      "only_disabled": 124,
+      "retained_histogram_delta": {
+        "hard": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "efficiency": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "dedup": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "efficiency": {
+      "version": 1,
+      "layer": "efficiency",
+      "enabled": {
+        "policy": {
+          "metadata_key": "rollout_results",
+          "enabled_layers": [
+            "hard",
+            "efficiency",
+            "dedup"
+          ],
+          "max_ineffective_ratio": 0.15,
+          "dedup_similarity": 0.85
+        },
+        "input_documents": 504,
+        "retained_documents": 320,
+        "input_trajectories": 504,
+        "retained_trajectories": 320,
+        "retained_fraction": 0.6349206349206349,
+        "layer_status_counts": {
+          "hard": {
+            "dropped": 124,
+            "passed": 380
+          },
+          "efficiency": {
+            "skipped": 444,
+            "passed": 24,
+            "dropped": 36
+          },
+          "dedup": {
+            "skipped": 160,
+            "passed": 320,
+            "dropped": 24
+          }
+        },
+        "missing_score_counts": {
+          "hard": {
+            "timeout": 76,
+            "not_scored": 380,
+            "invalid_arguments": 48
+          },
+          "efficiency": {
+            "rejected_earlier": 124
+          },
+          "dedup": {
+            "rejected_earlier": 160,
+            "no_candidate": 315
+          }
+        },
+        "score_histograms_all": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            102,
+            65,
+            57,
+            69,
+            26,
+            31,
+            16,
+            9,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            24
+          ]
+        },
+        "score_histograms_retained": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            80,
+            58,
+            40,
+            61,
+            22,
+            30,
+            16,
+            8,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "disabled": {
+        "policy": {
+          "metadata_key": "rollout_results",
+          "enabled_layers": [
+            "hard",
+            "dedup"
+          ],
+          "max_ineffective_ratio": 0.15,
+          "dedup_similarity": 0.85
+        },
+        "input_documents": 504,
+        "retained_documents": 356,
+        "input_trajectories": 504,
+        "retained_trajectories": 356,
+        "retained_fraction": 0.7063492063492064,
+        "layer_status_counts": {
+          "hard": {
+            "dropped": 124,
+            "passed": 380
+          },
+          "efficiency": {
+            "skipped": 504
+          },
+          "dedup": {
+            "skipped": 124,
+            "passed": 356,
+            "dropped": 24
+          }
+        },
+        "missing_score_counts": {
+          "hard": {
+            "timeout": 76,
+            "not_scored": 380,
+            "invalid_arguments": 48
+          },
+          "efficiency": {
+            "rejected_earlier": 124
+          },
+          "dedup": {
+            "rejected_earlier": 124,
+            "no_candidate": 351
+          }
+        },
+        "score_histograms_all": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            102,
+            65,
+            57,
+            69,
+            26,
+            31,
+            16,
+            9,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            24
+          ]
+        },
+        "score_histograms_retained": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            80,
+            65,
+            56,
+            69,
+            26,
+            31,
+            16,
+            8,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "retained_fraction_delta": -0.07142857142857151,
+      "only_enabled": 0,
+      "only_disabled": 36,
+      "retained_histogram_delta": {
+        "hard": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "efficiency": [
+          0,
+          -7,
+          -16,
+          -8,
+          -4,
+          -1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "dedup": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "dedup": {
+      "version": 1,
+      "layer": "dedup",
+      "enabled": {
+        "policy": {
+          "metadata_key": "rollout_results",
+          "enabled_layers": [
+            "hard",
+            "efficiency",
+            "dedup"
+          ],
+          "max_ineffective_ratio": 0.15,
+          "dedup_similarity": 0.85
+        },
+        "input_documents": 504,
+        "retained_documents": 320,
+        "input_trajectories": 504,
+        "retained_trajectories": 320,
+        "retained_fraction": 0.6349206349206349,
+        "layer_status_counts": {
+          "hard": {
+            "dropped": 124,
+            "passed": 380
+          },
+          "efficiency": {
+            "skipped": 444,
+            "passed": 24,
+            "dropped": 36
+          },
+          "dedup": {
+            "skipped": 160,
+            "passed": 320,
+            "dropped": 24
+          }
+        },
+        "missing_score_counts": {
+          "hard": {
+            "timeout": 76,
+            "not_scored": 380,
+            "invalid_arguments": 48
+          },
+          "efficiency": {
+            "rejected_earlier": 124
+          },
+          "dedup": {
+            "rejected_earlier": 160,
+            "no_candidate": 315
+          }
+        },
+        "score_histograms_all": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            102,
+            65,
+            57,
+            69,
+            26,
+            31,
+            16,
+            9,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            24
+          ]
+        },
+        "score_histograms_retained": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            80,
+            58,
+            40,
+            61,
+            22,
+            30,
+            16,
+            8,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            2,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "disabled": {
+        "policy": {
+          "metadata_key": "rollout_results",
+          "enabled_layers": [
+            "hard",
+            "efficiency"
+          ],
+          "max_ineffective_ratio": 0.15,
+          "dedup_similarity": 0.85
+        },
+        "input_documents": 504,
+        "retained_documents": 344,
+        "input_trajectories": 504,
+        "retained_trajectories": 344,
+        "retained_fraction": 0.6825396825396826,
+        "layer_status_counts": {
+          "hard": {
+            "dropped": 124,
+            "passed": 380
+          },
+          "efficiency": {
+            "skipped": 444,
+            "passed": 24,
+            "dropped": 36
+          },
+          "dedup": {
+            "skipped": 504
+          }
+        },
+        "missing_score_counts": {
+          "hard": {
+            "timeout": 76,
+            "not_scored": 380,
+            "invalid_arguments": 48
+          },
+          "efficiency": {
+            "rejected_earlier": 124
+          },
+          "dedup": {
+            "rejected_earlier": 160,
+            "disabled": 344
+          }
+        },
+        "score_histograms_all": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            102,
+            65,
+            57,
+            69,
+            26,
+            31,
+            16,
+            9,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "score_histograms_retained": {
+          "hard": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "efficiency": [
+            102,
+            58,
+            41,
+            61,
+            22,
+            30,
+            16,
+            9,
+            5,
+            0
+          ],
+          "dedup": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "retained_fraction_delta": -0.04761904761904767,
+      "only_enabled": 0,
+      "only_disabled": 24,
+      "retained_histogram_delta": {
+        "hard": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "efficiency": [
+          -22,
+          0,
+          -1,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          0,
+          0
+        ],
+        "dedup": [
+          0,
+          0,
+          2,
+          0,
+          2,
+          1,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "evaluated_arms": {
+    "raw": {
+      "dataset": {
+        "documents": 504,
+        "trajectories": 504,
+        "counts": {
+          "nonpositive": 441,
+          "native_calls": 6487,
+          "wrapper_rejections": 72,
+          "positive": 63
+        },
+        "per_map_count": {
+          "065628c9cacce862": 21,
+          "06e408705f988931": 21,
+          "06e5f6b00a585b80": 21,
+          "0f9a294f59860ee5": 21,
+          "1113579bfde36c53": 21,
+          "282afdcc904b4028": 21,
+          "2ec69fcb4d813682": 21,
+          "46f75f4fa0f21c74": 21,
+          "4de165399a5bb61d": 21,
+          "59c4076d4de852f1": 21,
+          "606a69f067e26879": 21,
+          "651f448804762cf3": 21,
+          "65548d3fdca30105": 21,
+          "6d4a0d394bbdb83d": 21,
+          "89e2ce689da0032b": 21,
+          "8e976f90c1a58b3c": 21,
+          "a096b32f9ed89cc1": 21,
+          "ccce2ada92a79570": 21,
+          "d2f153296f606831": 21,
+          "e37857aa61c16ffa": 21,
+          "e59a2d7a9abb08ce": 21,
+          "ea155f90ec3cc71d": 21,
+          "f66beadbb60dad53": 21,
+          "fd4dc5e4aad4cd1d": 21
+        },
+        "document_id_sha256": "673919fed94f5f3e1074a088584e6c460e613ff3d144494256c7b6e86c22c317",
+        "jsonl_sha256": "4f41cc0a7ea0efc77627e80c46bbd2fa68726c37b28c3e521e585341d5e8e1b8"
+      },
+      "fit": {
+        "train_examples": 6487,
+        "feature_count": 80,
+        "training_mse": 0.08831213442707554,
+        "coefficient_l2": 0.3101290747877724
+      },
+      "successes": 136,
+      "per_map_successes": {
+        "a697167dab0a98f8": 0,
+        "d6a08db3e8a7f627": 7,
+        "a6cca32fa47e20fb": 0,
+        "562145afe295512a": 5,
+        "2da71c7bffeb49cd": 2,
+        "8481a2af85a6e4c5": 4,
+        "99ed79e51ff1b352": 0,
+        "9139162d1d10d039": 0,
+        "da08ccf6f4bec7e3": 0,
+        "0afc16c459607a03": 2,
+        "847a5ca8f260a895": 0,
+        "d3bff50df9eb62e8": 0,
+        "f69750d1a44101ed": 5,
+        "de08348d6421d924": 0,
+        "cda765ceaa4a033a": 3,
+        "a5978fa55552abc1": 0,
+        "b3fedde9b7e5663e": 9,
+        "07633293a2708f2e": 0,
+        "5024260f9b49ee1f": 9,
+        "00af4980299f3068": 5,
+        "2987133af0c696b0": 0,
+        "b61eac0bf7601d50": 6,
+        "8e1b553019d4634d": 0,
+        "fb79122bd5db1a4d": 0,
+        "fcee27ee6da110f1": 0,
+        "06aac0ac42e09d0e": 0,
+        "945a501f25357382": 11,
+        "57e38110981efb88": 9,
+        "62ca6bb9dc25e223": 18,
+        "5e3c3d6b5c27f064": 7,
+        "c92833be66c5bd53": 0,
+        "014a7698f5c46676": 1,
+        "cfb40afc90afcdd0": 2,
+        "156be12869825b41": 0,
+        "341aee22d69bb6c5": 15,
+        "4740ebf4bab07a79": 3,
+        "3079bf71d69155ae": 11,
+        "051d04834c91f4a8": 0,
+        "fef6bb2f54d0ccb6": 2,
+        "b43755419ebb8011": 0
+      }
+    },
+    "hard": {
+      "dataset": {
+        "documents": 380,
+        "trajectories": 380,
+        "counts": {
+          "nonpositive": 320,
+          "native_calls": 3734,
+          "positive": 60
+        },
+        "per_map_count": {
+          "065628c9cacce862": 18,
+          "06e408705f988931": 8,
+          "06e5f6b00a585b80": 18,
+          "0f9a294f59860ee5": 18,
+          "1113579bfde36c53": 12,
+          "282afdcc904b4028": 18,
+          "2ec69fcb4d813682": 15,
+          "46f75f4fa0f21c74": 16,
+          "4de165399a5bb61d": 17,
+          "59c4076d4de852f1": 14,
+          "606a69f067e26879": 16,
+          "651f448804762cf3": 18,
+          "65548d3fdca30105": 15,
+          "6d4a0d394bbdb83d": 13,
+          "89e2ce689da0032b": 18,
+          "8e976f90c1a58b3c": 14,
+          "a096b32f9ed89cc1": 17,
+          "ccce2ada92a79570": 16,
+          "d2f153296f606831": 18,
+          "e37857aa61c16ffa": 10,
+          "e59a2d7a9abb08ce": 18,
+          "ea155f90ec3cc71d": 18,
+          "f66beadbb60dad53": 18,
+          "fd4dc5e4aad4cd1d": 17
+        },
+        "document_id_sha256": "47ec7012c14ae9526a92d16520a37b971dc397efc37c245d34640855f795c9d0",
+        "jsonl_sha256": "10c12a9b718f69ff4f7daa5f02eace58039cb1ea68b9d17645bb05459aa40514"
+      },
+      "fit": {
+        "train_examples": 3734,
+        "feature_count": 80,
+        "training_mse": 0.12902328978205396,
+        "coefficient_l2": 0.4009036522761954
+      },
+      "successes": 166,
+      "per_map_successes": {
+        "a697167dab0a98f8": 0,
+        "d6a08db3e8a7f627": 7,
+        "a6cca32fa47e20fb": 10,
+        "562145afe295512a": 6,
+        "2da71c7bffeb49cd": 2,
+        "8481a2af85a6e4c5": 8,
+        "99ed79e51ff1b352": 0,
+        "9139162d1d10d039": 0,
+        "da08ccf6f4bec7e3": 0,
+        "0afc16c459607a03": 2,
+        "847a5ca8f260a895": 1,
+        "d3bff50df9eb62e8": 0,
+        "f69750d1a44101ed": 5,
+        "de08348d6421d924": 1,
+        "cda765ceaa4a033a": 3,
+        "a5978fa55552abc1": 2,
+        "b3fedde9b7e5663e": 4,
+        "07633293a2708f2e": 12,
+        "5024260f9b49ee1f": 9,
+        "00af4980299f3068": 5,
+        "2987133af0c696b0": 0,
+        "b61eac0bf7601d50": 4,
+        "8e1b553019d4634d": 0,
+        "fb79122bd5db1a4d": 1,
+        "fcee27ee6da110f1": 8,
+        "06aac0ac42e09d0e": 5,
+        "945a501f25357382": 8,
+        "57e38110981efb88": 9,
+        "62ca6bb9dc25e223": 17,
+        "5e3c3d6b5c27f064": 7,
+        "c92833be66c5bd53": 0,
+        "014a7698f5c46676": 1,
+        "cfb40afc90afcdd0": 7,
+        "156be12869825b41": 0,
+        "341aee22d69bb6c5": 13,
+        "4740ebf4bab07a79": 4,
+        "3079bf71d69155ae": 4,
+        "051d04834c91f4a8": 0,
+        "fef6bb2f54d0ccb6": 0,
+        "b43755419ebb8011": 1
+      }
+    },
+    "hard_efficiency": {
+      "dataset": {
+        "documents": 344,
+        "trajectories": 344,
+        "counts": {
+          "nonpositive": 320,
+          "native_calls": 3029,
+          "positive": 24
+        },
+        "per_map_count": {
+          "065628c9cacce862": 15,
+          "06e408705f988931": 2,
+          "06e5f6b00a585b80": 18,
+          "0f9a294f59860ee5": 18,
+          "1113579bfde36c53": 9,
+          "282afdcc904b4028": 18,
+          "2ec69fcb4d813682": 13,
+          "46f75f4fa0f21c74": 16,
+          "4de165399a5bb61d": 17,
+          "59c4076d4de852f1": 9,
+          "606a69f067e26879": 16,
+          "651f448804762cf3": 17,
+          "65548d3fdca30105": 14,
+          "6d4a0d394bbdb83d": 11,
+          "89e2ce689da0032b": 15,
+          "8e976f90c1a58b3c": 14,
+          "a096b32f9ed89cc1": 15,
+          "ccce2ada92a79570": 15,
+          "d2f153296f606831": 16,
+          "e37857aa61c16ffa": 9,
+          "e59a2d7a9abb08ce": 17,
+          "ea155f90ec3cc71d": 18,
+          "f66beadbb60dad53": 18,
+          "fd4dc5e4aad4cd1d": 14
+        },
+        "document_id_sha256": "f1f359c2b397fb3c65c2438c86f9b78423be88a7220337161ccb96d1e930d846",
+        "jsonl_sha256": "5c77e661e928f5479c7529b10c6e207c54bf1daea70e6b069215a0b782b20358"
+      },
+      "fit": {
+        "train_examples": 3029,
+        "feature_count": 80,
+        "training_mse": 0.0641628526763882,
+        "coefficient_l2": 0.2428765326783407
+      },
+      "successes": 162,
+      "per_map_successes": {
+        "a697167dab0a98f8": 0,
+        "d6a08db3e8a7f627": 7,
+        "a6cca32fa47e20fb": 10,
+        "562145afe295512a": 3,
+        "2da71c7bffeb49cd": 3,
+        "8481a2af85a6e4c5": 9,
+        "99ed79e51ff1b352": 3,
+        "9139162d1d10d039": 1,
+        "da08ccf6f4bec7e3": 4,
+        "0afc16c459607a03": 1,
+        "847a5ca8f260a895": 0,
+        "d3bff50df9eb62e8": 1,
+        "f69750d1a44101ed": 4,
+        "de08348d6421d924": 8,
+        "cda765ceaa4a033a": 0,
+        "a5978fa55552abc1": 5,
+        "b3fedde9b7e5663e": 4,
+        "07633293a2708f2e": 12,
+        "5024260f9b49ee1f": 6,
+        "00af4980299f3068": 2,
+        "2987133af0c696b0": 0,
+        "b61eac0bf7601d50": 0,
+        "8e1b553019d4634d": 0,
+        "fb79122bd5db1a4d": 1,
+        "fcee27ee6da110f1": 8,
+        "06aac0ac42e09d0e": 4,
+        "945a501f25357382": 7,
+        "57e38110981efb88": 7,
+        "62ca6bb9dc25e223": 17,
+        "5e3c3d6b5c27f064": 7,
+        "c92833be66c5bd53": 2,
+        "014a7698f5c46676": 0,
+        "cfb40afc90afcdd0": 6,
+        "156be12869825b41": 1,
+        "341aee22d69bb6c5": 11,
+        "4740ebf4bab07a79": 2,
+        "3079bf71d69155ae": 4,
+        "051d04834c91f4a8": 1,
+        "fef6bb2f54d0ccb6": 0,
+        "b43755419ebb8011": 1
+      }
+    },
+    "hard_efficiency_dedup": {
+      "dataset": {
+        "documents": 320,
+        "trajectories": 320,
+        "counts": {
+          "nonpositive": 296,
+          "native_calls": 2994,
+          "positive": 24
+        },
+        "per_map_count": {
+          "065628c9cacce862": 15,
+          "06e408705f988931": 2,
+          "06e5f6b00a585b80": 14,
+          "0f9a294f59860ee5": 18,
+          "1113579bfde36c53": 9,
+          "282afdcc904b4028": 17,
+          "2ec69fcb4d813682": 13,
+          "46f75f4fa0f21c74": 16,
+          "4de165399a5bb61d": 17,
+          "59c4076d4de852f1": 9,
+          "606a69f067e26879": 12,
+          "651f448804762cf3": 17,
+          "65548d3fdca30105": 14,
+          "6d4a0d394bbdb83d": 11,
+          "89e2ce689da0032b": 11,
+          "8e976f90c1a58b3c": 14,
+          "a096b32f9ed89cc1": 15,
+          "ccce2ada92a79570": 15,
+          "d2f153296f606831": 12,
+          "e37857aa61c16ffa": 9,
+          "e59a2d7a9abb08ce": 16,
+          "ea155f90ec3cc71d": 17,
+          "f66beadbb60dad53": 13,
+          "fd4dc5e4aad4cd1d": 14
+        },
+        "document_id_sha256": "1bbbc5077c802dc3be5cb638bc2b4e34e79c030fd2dbe1c4a125ec3287868e1e",
+        "jsonl_sha256": "0c8660c565cdb77f0f9607978e089b94ad78ebf6b92164dcd175471255d107e4"
+      },
+      "fit": {
+        "train_examples": 2994,
+        "feature_count": 80,
+        "training_mse": 0.06485843697882368,
+        "coefficient_l2": 0.24413412865793446
+      },
+      "successes": 162,
+      "per_map_successes": {
+        "a697167dab0a98f8": 0,
+        "d6a08db3e8a7f627": 7,
+        "a6cca32fa47e20fb": 10,
+        "562145afe295512a": 3,
+        "2da71c7bffeb49cd": 3,
+        "8481a2af85a6e4c5": 9,
+        "99ed79e51ff1b352": 3,
+        "9139162d1d10d039": 1,
+        "da08ccf6f4bec7e3": 4,
+        "0afc16c459607a03": 1,
+        "847a5ca8f260a895": 0,
+        "d3bff50df9eb62e8": 1,
+        "f69750d1a44101ed": 4,
+        "de08348d6421d924": 8,
+        "cda765ceaa4a033a": 0,
+        "a5978fa55552abc1": 5,
+        "b3fedde9b7e5663e": 4,
+        "07633293a2708f2e": 12,
+        "5024260f9b49ee1f": 6,
+        "00af4980299f3068": 2,
+        "2987133af0c696b0": 0,
+        "b61eac0bf7601d50": 0,
+        "8e1b553019d4634d": 0,
+        "fb79122bd5db1a4d": 1,
+        "fcee27ee6da110f1": 8,
+        "06aac0ac42e09d0e": 4,
+        "945a501f25357382": 7,
+        "57e38110981efb88": 7,
+        "62ca6bb9dc25e223": 17,
+        "5e3c3d6b5c27f064": 7,
+        "c92833be66c5bd53": 2,
+        "014a7698f5c46676": 0,
+        "cfb40afc90afcdd0": 6,
+        "156be12869825b41": 1,
+        "341aee22d69bb6c5": 11,
+        "4740ebf4bab07a79": 2,
+        "3079bf71d69155ae": 4,
+        "051d04834c91f4a8": 1,
+        "fef6bb2f54d0ccb6": 0,
+        "b43755419ebb8011": 1
+      }
+    }
+  }
+}
