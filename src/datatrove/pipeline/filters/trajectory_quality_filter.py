@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from itertools import pairwise
+from numbers import Real
 from pathlib import Path
 from typing import Literal
 
@@ -169,12 +170,22 @@ class TrajectoryQualityFilter(PipelineStep):
         enabled_layers: Sequence[str] | None = None,
     ) -> None:
         super().__init__()
-        if type(max_ineffective_ratio) not in (int, float) or not 0 <= max_ineffective_ratio <= 1:
-            raise ValueError("max_ineffective_ratio must be in [0, 1]")
-        if dedup_similarity is not None and (
-            type(dedup_similarity) not in (int, float) or not 0 < dedup_similarity <= 1
+        if (
+            not isinstance(max_ineffective_ratio, Real)
+            or isinstance(max_ineffective_ratio, bool)
+            or not 0 <= max_ineffective_ratio <= 1
         ):
-            raise ValueError("dedup_similarity must be in (0, 1]")
+            raise ValueError("max_ineffective_ratio must be in [0, 1]")
+        if dedup_similarity is not None:
+            if (
+                not isinstance(dedup_similarity, Real)
+                or isinstance(dedup_similarity, bool)
+                or not 0 < dedup_similarity <= 1
+            ):
+                raise ValueError("dedup_similarity must be in (0, 1]")
+            dedup_similarity = float(dedup_similarity)
+            if dedup_similarity == 0:
+                raise ValueError("dedup_similarity must be in (0, 1]")
         if (
             not isinstance(metadata_key, str)
             or not metadata_key
@@ -197,7 +208,7 @@ class TrajectoryQualityFilter(PipelineStep):
             raise ValueError("Enabling the dedup layer requires dedup_similarity")
         self.metadata_key = metadata_key
         self.enabled_layers = tuple(layer for layer in _LAYERS if layer in enabled_layers)
-        self.max_ineffective_ratio = max_ineffective_ratio
+        self.max_ineffective_ratio = float(max_ineffective_ratio)
         self.dedup_similarity = dedup_similarity
         self.exclusion_writer = exclusion_writer
 
