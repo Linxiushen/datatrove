@@ -477,6 +477,31 @@ pipeline = [
 
 Optional near-duplicate filtering needs one executor task per input split and stable document IDs. The retained representative depends on input order. Omit `dedup_similarity` to run without the near-duplicate index.
 
+##### Recording a policy and comparing a layer
+
+With PyYAML installed, save the screening policy as `trajectory-policy.yaml`.
+
+```yaml
+max_ineffective_ratio: 0.25
+dedup_similarity: 0.85
+enabled_layers: [hard, efficiency, dedup]
+```
+
+```python
+from datatrove.pipeline.filters import TrajectoryQualityFilter
+from datatrove.pipeline.filters.trajectory_ablation import compare_layer
+from datatrove.pipeline.readers import JsonlReader
+
+policy = TrajectoryQualityFilter.from_yaml("trajectory-policy.yaml")
+batch = list(JsonlReader("rollout-results", limit=1000).run())
+comparison = compare_layer(batch, policy, "efficiency")
+print(comparison["enabled"]["retained_trajectories"], comparison["disabled"]["retained_trajectories"])
+```
+
+Use `policy` as the filter step in the export pipeline above. Each retained document carries `filter_provenance` with the active policy and the decisions for its retained rollout indices in this run's input.
+
+`compare_layer` replays the same ordered batch with the named layer enabled and disabled. Each run starts with an empty duplicate index. The report includes retention counts, score histograms, and reasons for missing scores. Use a bounded batch from one split because the comparison keeps it in memory.
+
 ### Saving data
 Once you are done processing your data you will probably want to save it somewhere. For this you can use a [writer](src/datatrove/pipeline/writers/jsonl.py).
 Writers require an `output_folder` (the path where data should be saved). You can choose the `compression` to use (default: `gzip`) and the filename to save each file as.
