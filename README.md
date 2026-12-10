@@ -446,6 +446,37 @@ You can use [extractors](src/datatrove/pipeline/extractors) to extract text cont
 ### Filtering data
 [Filters](src/datatrove/pipeline/filters) are some of the most important blocks of any data processing pipeline. Datatrove's filter blocks take a `Document` and return a boolean (`True` to keep a document, `False` to remove it). Removed samples do not continue to the next pipeline stage. You can also save the removed samples to disk by passing a [Writer](src/datatrove/pipeline/writers) to the `exclusion_writer` parameter.
 
+#### Screening structured rollouts
+
+`TrajectoryQualityFilter` screens individual results from a [custom rollout](#custom-rollouts) while preserving valid siblings in the same document. Have the rollout function return a JSON object such as:
+
+```json
+{
+  "group_id": "grid/task-1",
+  "reward": 1,
+  "termination": "completed",
+  "steps": [
+    {"tool": "move", "arguments": {"direction": "right"}, "status": "ok", "observation": {"position": 1}}
+  ]
+}
+```
+
+Use a stable `group_id` for equivalent tasks in the same data split. The producer labels ineffective actions and reports invalid arguments, environment errors and terminal failures. The filter applies the ineffective-action threshold to positive rewards and preserves valid nonpositive results. Its `trajectory_quality` metadata records the decisions and original list indices. An `exclusion_writer` can save rejected rollouts.
+
+```python
+from datatrove.pipeline.filters import TrajectoryQualityFilter
+from datatrove.pipeline.readers import JsonlReader
+from datatrove.pipeline.writers import JsonlWriter
+
+pipeline = [
+    JsonlReader("rollout-results"),
+    TrajectoryQualityFilter(max_ineffective_ratio=0.25, dedup_similarity=0.85),
+    JsonlWriter("screened-rollouts"),
+]
+```
+
+Optional near-duplicate filtering needs one executor task per input split and stable document IDs. The retained representative depends on input order. Omit `dedup_similarity` to run without the near-duplicate index.
+
 ### Saving data
 Once you are done processing your data you will probably want to save it somewhere. For this you can use a [writer](src/datatrove/pipeline/writers/jsonl.py).
 Writers require an `output_folder` (the path where data should be saved). You can choose the `compression` to use (default: `gzip`) and the filename to save each file as.
