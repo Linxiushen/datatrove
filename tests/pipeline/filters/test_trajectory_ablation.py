@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from datatrove.data import Document
@@ -46,6 +47,43 @@ def test_yaml_rejects_duplicate_policy_key(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="Duplicate trajectory policy key: enabled_layers"):
         TrajectoryQualityFilter.from_yaml(path)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_numpy_policy_thresholds_round_trip(dtype: type[np.floating], tmp_path: Path) -> None:
+    yaml = pytest.importorskip("yaml")
+    efficiency = np.linspace(0.125, 0.375, 3, dtype=dtype)[1]
+    similarity = np.linspace(0.5, 1, 3, dtype=dtype)[1]
+    step = TrajectoryQualityFilter(max_ineffective_ratio=efficiency, dedup_similarity=similarity)
+    assert type(step.policy["max_ineffective_ratio"]) is float
+    assert type(step.policy["dedup_similarity"]) is float
+    assert step.policy["max_ineffective_ratio"] == 0.25
+    assert step.policy["dedup_similarity"] == 0.75
+
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(step.policy), encoding="utf-8")
+    assert TrajectoryQualityFilter.from_yaml(policy_file).policy == step.policy
+
+    export = tmp_path / "export"
+    batch = [_document("first"), _document("duplicate")]
+    comparison = compare_layer(batch, step, "dedup")
+    assert comparison["enabled"]["retained_trajectories"] == 1
+    assert comparison["disabled"]["retained_trajectories"] == 2
+    list(JsonlWriter(str(export), compression=None).run(step.run(iter(batch))))
+    (record,) = JsonlReader(str(export), compression=None).run()
+    assert record.metadata["filter_provenance"]["policy"] == step.policy
+
+
+@pytest.mark.parametrize("key", ["max_ineffective_ratio", "dedup_similarity"])
+@pytest.mark.parametrize("value", [True, np.bool_(True), "0.5", 0.5 + 0j, np.nan, np.inf, -0.25, 1.25])
+def test_policy_thresholds_reject_invalid_values(key: str, value: object) -> None:
+    with pytest.raises(ValueError, match=f"^{key} must be in"):
+        TrajectoryQualityFilter(**{key: value})
+
+
+def test_dedup_policy_rejects_zero_threshold() -> None:
+    with pytest.raises(ValueError, match="^dedup_similarity must be in"):
+        TrajectoryQualityFilter(dedup_similarity=0)
 
 
 @pytest.mark.parametrize("keep_sibling", [False, True])
